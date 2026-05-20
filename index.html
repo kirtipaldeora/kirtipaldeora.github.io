@@ -1,0 +1,168 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.container { padding: 1rem 0; }
+.search-bar { margin-bottom: 1.5rem; display: flex; gap: 8px; }
+.search-bar input { flex: 1; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+.filter-btn { font-size: 12px; padding: 4px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+.filter-btn.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+.section { margin-bottom: 1.5rem; }
+.section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.section-icon { font-size: 16px; }
+.section-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); font-weight: 500; }
+.tag-geo { background: #E1F5EE; color: #0F6E56; }
+.tag-hist { background: #EEEDFE; color: #3C3489; }
+.tag-polity { background: #E6F1FB; color: #0C447C; }
+.tag-sci { background: #EAF3DE; color: #3B6D11; }
+.tag-eco { background: #FAEEDA; color: #633806; }
+.tag-misc { background: #F1EFE8; color: #444441; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; display: flex; align-items: flex-start; gap: 6px; }
+.card-body { font-size: 12.5px; color: var(--color-text-secondary); line-height: 1.6; }
+.card-body .correction { background: #FAEEDA; color: #633806; border-radius: 4px; padding: 1px 5px; font-size: 11.5px; }
+.card-body .note { background: #EAF3DE; color: #3B6D11; border-radius: 4px; padding: 1px 5px; font-size: 11.5px; }
+.card .tag { margin-bottom: 6px; display: inline-block; }
+.hidden { display: none; }
+.no-results { color: var(--color-text-tertiary); font-size: 14px; text-align: center; padding: 2rem; }
+</style>
+
+<div class="container">
+<h2 class="sr-only">2005 Prelims Paper — Organized Study Notes</h2>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="Search notes..." oninput="filterCards()" />
+</div>
+
+<div class="filters">
+  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+  <button class="filter-btn" onclick="setFilter('geo', this)">Geography</button>
+  <button class="filter-btn" onclick="setFilter('hist', this)">History</button>
+  <button class="filter-btn" onclick="setFilter('polity', this)">Polity</button>
+  <button class="filter-btn" onclick="setFilter('sci', this)">Science</button>
+  <button class="filter-btn" onclick="setFilter('eco', this)">Economy</button>
+  <button class="filter-btn" onclick="setFilter('misc', this)">Misc</button>
+</div>
+
+<div id="cards-container"></div>
+<div class="no-results hidden" id="no-results">No matching notes found.</div>
+</div>
+
+<script>
+const data = [
+  { tag: "geo", title: "World Capitals & Rivers", body: "Washington D.C. → Potomac | Berlin → Spree | Paris → Seine | Madrid → Manzanares. <span class='correction'>Correction: Paris river is Seine, not 'seen' (spelling error in original)</span>" },
+  { tag: "geo", title: "Great Britain vs United Kingdom", body: "Great Britain = England + Wales + Scotland. United Kingdom = Great Britain + Northern Ireland. <span class='correction'>Correction: Original text incorrectly included Northern Ireland in 'Great Britain'</span>" },
+  { tag: "geo", title: "Western Ghats", body: "Anai Mudi is the highest peak. Western Ghats are higher in the south and lower in the north. Tapi river lies south of Satpura. Narmada and Tapi valleys are old rift valleys." },
+  { tag: "geo", title: "Eastern Ghats – Hill Sequence (N→S)", body: "Nallamalai Hills → Palakonda → Nagari → Javadi Hills → Nilgiri → Shevroy → Panchmalai Hills → Anaimalai Hills." },
+  { tag: "geo", title: "Volcanic Mountains", body: "Mt. St. Helens is located in USA (Washington state). It erupted famously in 1980." },
+  { tag: "geo", title: "Itaipu Dam", body: "Built on the River Paraná. Joint project of Brazil and Paraguay. One of the largest hydroelectric dams in the world." },
+  { tag: "geo", title: "Silent Valley National Park", body: "Located in the Nilgiri range (Kerala). Pathrakkadavu Hydroelectric Project proposed nearby. Kunthi river originates in Silent Valley's rainforests." },
+  { tag: "geo", title: "Gandhi Sagar Dam", body: "Part of the Chambal River Project (Madhya Pradesh/Rajasthan border)." },
+  { tag: "geo", title: "Earth's Magnetic Equator", body: "Passes through Thumba (Thumna) in South India — site of the Thumba Equatorial Rocket Launching Station (TERLS)." },
+  { tag: "geo", title: "Wind Patterns & Coriolis Effect", body: "Wind patterns: clockwise in Northern Hemisphere, anticlockwise in Southern Hemisphere. Governed by the Coriolis effect." },
+  { tag: "geo", title: "Virtual Water Trade", body: "Refers to the volume of water required to produce a commodity. Used in trade analysis to understand hidden water usage." },
+  { tag: "geo", title: "LPG vs LNG", body: "LPG: mainly propane and butane. LNG: mainly methane. LNG is liquefied at extremely cold temperatures and high pressure for storage/transport in specially designed vessels." },
+  { tag: "hist", title: "Battle Chronology", body: "Battle of Ambur (1749) → Battle of Plassey (1757) → Battle of Wandiwash (1760) → Battle of Buxar (1764)." },
+  { tag: "hist", title: "Regulating Act 1773 & IPC", body: "Supreme Court established at Calcutta by the Regulating Act, 1773. Indian Penal Code came into force in 1860. Regular police force established by Lord Cornwallis." },
+  { tag: "hist", title: "Government of India Act, 1935", body: "Provided for: (1) Provincial autonomy, (2) Establishment of Federal Court, (3) All India Federation at the Centre." },
+  { tag: "hist", title: "Round Table Conferences", body: "1st RTC: Dr. Ambedkar demanded separate electorates for depressed classes. INC did NOT participate in the 3rd RTC." },
+  { tag: "hist", title: "Vernacular Press Act", body: "Repealed by Lord Ripon (1882). Originally passed by Lord Lytton in 1878." },
+  { tag: "hist", title: "Social Reformers", body: "Raja Ram Mohan Roy championed abolition of Sati; Viceroy Lord Bentinck enacted the ban (1829). Ishwar Chandra Vidyasagar founded Bethune School in Calcutta to promote women's education." },
+  { tag: "hist", title: "Bankim Chandra Chattopadhyay", body: "Was the first graduate of the University of Calcutta (1858)." },
+  { tag: "hist", title: "Subhash Chandra Bose", body: "Founded the Forward Bloc in 1939, after breaking away from the Congress." },
+  { tag: "hist", title: "Liberhan Commission", body: "Set up to investigate the demolition of the disputed structure (Babri Masjid) at Ayodhya on 6 December 1992." },
+  { tag: "hist", title: "Komagata Maru", body: "A Japanese steamship chartered to carry Indian passengers to Canada in 1914. Most passengers were denied entry and forced to return." },
+  { tag: "hist", title: "Communist Party of India (1920)", body: "Headed by M.N. Roy. A group of Indians gathered at Tashkent in October 1920 to set up the CPI." },
+  { tag: "hist", title: "Milinda (Menander I)", body: "Greek king who was contemporary of Bimbisara, Gautama Buddha, and Prasenjit. <span class='correction'>Note: Milinda's exact contemporaneity with Bimbisara is debated — he lived c.160–130 BCE; Bimbisara and Buddha c.5th–6th century BCE. Original may refer to Milinda in the context of Buddhist dialogues (Milindapanha).</span>" },
+  { tag: "hist", title: "Fabianism", body: "Proponent: Annie Besant (also associated with Theosophy and Indian independence movement)." },
+  { tag: "hist", title: "Karachi Session 1931 – Fundamental Rights", body: "Resolution on Fundamental Rights drafted by Sardar Vallabhbhai Patel." },
+  { tag: "hist", title: "Civil Disobedience Launch", body: "Working Committee was authorized to launch Civil Disobedience at the Lahore Congress Session (1929)." },
+  { tag: "hist", title: "U.P. Kisan Sabha (1918)", body: "Jawaharlal Nehru was NOT associated with its formation in February 1918. (He joined the agrarian movement later.)" },
+  { tag: "polity", title: "US Constitution & Revenue Bills", body: "All revenue bills must originate in the House of Representatives. US Constitution came into force on 4 March 1789." },
+  { tag: "polity", title: "Constituent Assembly – Union Constitution Committee", body: "Headed by Jawaharlal Nehru." },
+  { tag: "polity", title: "98th Constitutional Amendment Act", body: "Empowered the Centre to levy and appropriate service tax." },
+  { tag: "polity", title: "Congress Ministry – 1935 Act", body: "Congress ministry was NOT formed in Punjab under the Government of India Act, 1935." },
+  { tag: "eco", title: "Sensex", body: "Comprises 30 largest and most actively traded stocks on BSE. Stocks assigned proportional (free-float market cap) weightage. BSE (est. 1875) is Asia's oldest stock exchange. <span class='correction'>Correction: Amsterdam's AEX (1602) is the world's oldest. BSE is Asia's oldest.</span>" },
+  { tag: "eco", title: "Tirupur", body: "Well-known as a major exporter of textiles and garments. Called the 'Knit City' or 'Textile City' of India." },
+  { tag: "eco", title: "India's Silk Varieties", body: "India is the only country producing all five known commercial varieties of silk: Mulberry, Tasar, Eri, Muga, and Spider silk (Muga is unique to Assam)." },
+  { tag: "sci", title: "Moon – Same Face", body: "The same face of the Moon always faces Earth due to synchronous rotation (tidal locking) — its rotation period equals its orbital period." },
+  { tag: "sci", title: "Protein Digestion", body: "All dietary proteins are digested in the small intestine. Protein-digesting enzymes (proteases) from the pancreas are released into the small intestine." },
+  { tag: "sci", title: "Amoeba Reproduction", body: "Amoeba reproduces by binary fission (a form of asexual reproduction)." },
+  { tag: "sci", title: "Diabetes Insipidus", body: "Causes excessive loss of dilute urine, leading to extreme thirst (polydipsia). Caused by deficiency or ineffective action of vasopressin (ADH — antidiuretic hormone)." },
+  { tag: "sci", title: "Dengue Fever", body: "Viral disease (transmitted by Aedes mosquito). Symptoms: skin rash, bleeding from nose/gums, severe joint pain, and retro-orbital pain (pain behind the eyes)." },
+  { tag: "sci", title: "Pneumoconiosis", body: "An occupational lung disease affecting workers in the coal mining industry (also called 'black lung disease')." },
+  { tag: "misc", title: "Tamil Language", body: "Tamil is one of the major official languages of Singapore (along with English, Mandarin, and Malay)." },
+  { tag: "misc", title: "Buddhist Summit 2026", body: "India hosted the Global 2nd Buddhist Summit in New Delhi in January 2026. <span class='note'>Current event — relevant for recent exams</span>" },
+  { tag: "misc", title: "Pandit Ravi Shankar – Autobiography", body: "Book: 'My Music, My Life' — autobiography of Pandit Ravi Shankar, legendary sitar maestro." },
+  { tag: "misc", title: "Sahariya Tribe", body: "A particularly vulnerable tribal group (PVTG) from Rajasthan (also found in MP). Listed among the most disadvantaged tribal communities." },
+  { tag: "misc", title: "Food & Nutrition Board", body: "Functions under the Ministry of Health and Family Welfare." },
+];
+
+let activeFilter = 'all';
+
+function renderCards(items) {
+  const container = document.getElementById('cards-container');
+  const noResults = document.getElementById('no-results');
+  if (items.length === 0) {
+    container.innerHTML = '';
+    noResults.classList.remove('hidden');
+    return;
+  }
+  noResults.classList.add('hidden');
+
+  const groups = {};
+  const labels = { geo: 'Geography', hist: 'History & Freedom Struggle', polity: 'Polity & Governance', sci: 'Science & Environment', eco: 'Economy & Industry', misc: 'Miscellaneous' };
+  const icons = { geo: 'ti-map-2', hist: 'ti-book', polity: 'ti-building-bank', sci: 'ti-flask', eco: 'ti-chart-bar', misc: 'ti-puzzle' };
+
+  items.forEach(item => {
+    if (!groups[item.tag]) groups[item.tag] = [];
+    groups[item.tag].push(item);
+  });
+
+  const order = ['geo', 'hist', 'polity', 'eco', 'sci', 'misc'];
+  let html = '';
+  order.forEach(tag => {
+    if (!groups[tag]) return;
+    html += `<div class="section" data-tag="${tag}">
+      <div class="section-header">
+        <i class="ti ${icons[tag]} section-icon" aria-hidden="true" style="color:var(--color-text-secondary)"></i>
+        <span class="section-title">${labels[tag]}</span>
+        <span style="font-size:12px;color:var(--color-text-tertiary)">${groups[tag].length} notes</span>
+      </div>
+      <div class="cards">`;
+    groups[tag].forEach(item => {
+      html += `<div class="card">
+        <span class="tag tag-${item.tag}">${labels[item.tag]}</span>
+        <div class="card-title"><i class="ti ti-circle-dot" style="font-size:13px;margin-top:2px;flex-shrink:0;color:var(--color-text-tertiary)" aria-hidden="true"></i>${item.title}</div>
+        <div class="card-body">${item.body}</div>
+      </div>`;
+    });
+    html += `</div></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function getFiltered() {
+  const query = document.getElementById('searchInput').value.toLowerCase();
+  return data.filter(item => {
+    const matchTag = activeFilter === 'all' || item.tag === activeFilter;
+    const matchSearch = !query || item.title.toLowerCase().includes(query) || item.body.toLowerCase().includes(query);
+    return matchTag && matchSearch;
+  });
+}
+
+function filterCards() { renderCards(getFiltered()); }
+
+function setFilter(tag, btn) {
+  activeFilter = tag;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterCards();
+}
+
+renderCards(data);
+</script>
